@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useHoldingsStore } from "@/lib/stores/holdings";
+import { type TickerInfo, useHoldingsStore } from "@/lib/stores/holdings";
 import {
   BracketOpportunity,
   EventOpportunity,
@@ -26,7 +26,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import { Info, Settings } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 
 type SortKey =
@@ -41,7 +41,8 @@ type SortDir = "asc" | "desc";
 
 export default function Home() {
   const queryClient = useQueryClient();
-  const { holdings, setHolding } = useHoldingsStore();
+  const { holdings, setHolding, tickerInfo, setTickerInfo } =
+    useHoldingsStore();
   // Snapshot while a holding input is focused, so rows don't reorder mid-typing
   const [frozenHoldings, setFrozenHoldings] = useState<Record<
     string,
@@ -176,23 +177,31 @@ export default function Home() {
     scanMutation.mutate();
   };
 
-  const uniqueTickers = useMemo(() => {
-    if (!opportunities) return [];
-    const tickerMap = new Map<string, { price: number; image: string }>();
-    opportunities.forEach((o) => {
-      if (o.ticker && !tickerMap.has(o.ticker)) {
-        tickerMap.set(o.ticker, {
-          price: o.currentStockPrice,
-          image: o.eventImage,
-        });
+  const scannedTickers = useMemo(() => {
+    const info: Record<string, TickerInfo> = {};
+    opportunities?.forEach((o) => {
+      if (o.ticker && !info[o.ticker]) {
+        info[o.ticker] = { price: o.currentStockPrice, image: o.eventImage };
       }
     });
-    return Array.from(tickerMap.entries()).map(([ticker, data]) => ({
-      ticker,
-      price: data.price,
-      image: data.image,
-    }));
+    return info;
   }, [opportunities]);
+
+  useEffect(() => {
+    if (Object.keys(scannedTickers).length) setTickerInfo(scannedTickers);
+  }, [scannedTickers, setTickerInfo]);
+
+  // Held tickers stay listed (with their last seen price) when absent from the current scan
+  const uniqueTickers = useMemo(() => {
+    const tickers = new Set(Object.keys(scannedTickers));
+    for (const [ticker, shares] of Object.entries(holdings)) {
+      if (shares > 0) tickers.add(ticker);
+    }
+    return Array.from(tickers).map((ticker) => {
+      const info = scannedTickers[ticker] ?? tickerInfo[ticker];
+      return { ticker, price: info?.price ?? 0, image: info?.image ?? "" };
+    });
+  }, [scannedTickers, holdings, tickerInfo]);
 
   const allBrackets = useMemo(() => {
     const brackets =
@@ -403,7 +412,7 @@ export default function Home() {
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium">{ticker}</p>
                             <p className="text-xs text-muted-foreground">
-                              ${price.toFixed(2)}
+                              {price > 0 ? `$${price.toFixed(2)}` : "—"}
                             </p>
                           </div>
                           <div className="flex flex-col items-end gap-1">
