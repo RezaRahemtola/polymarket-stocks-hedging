@@ -14,6 +14,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
+COPY --chown=node:node start.mjs ./
 
 # Runtime persistence dir (host bind mounts keep their own ownership; see compose).
 RUN mkdir -p /app/data && chown node:node /app/data
@@ -22,4 +23,4 @@ USER node
 EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
-CMD ["node", "server.js"]
+CMD ["node", "start.mjs"]

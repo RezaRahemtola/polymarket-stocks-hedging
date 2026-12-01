@@ -35,6 +35,8 @@ async function getApiCreds() {
   // of throwing.
   let rawCreds = await client.deriveApiKey();
   if (!rawCreds.key) rawCreds = await client.createApiKey();
+  // Not cached: a failure (e.g. network not up yet) is retried on the next call
+  if (!rawCreds.key) throw new Error("Failed to derive or create CLOB API key");
 
   apiCreds = {
     key: rawCreds.key,

@@ -181,66 +181,24 @@ The app runs on port 50003 by default.
 ### VPN Setup (Optional)
 
 Required to place orders if your server is in a country where Polymarket is restricted (e.g., France).\
-If you don't need it, remove the vpn service from the `docker-compose.yml` file & the references to it in the app
+The `vpn` service runs [gluetun](https://github.com/qdm12/gluetun) and the app shares its network, so all app traffic
+goes through the VPN. If you don't need it, remove the `vpn` service and the `network_mode` / `depends_on` of the `app`
 service.
 
-#### Step 1: Get OpenVPN Configuration
-
-Using Proton VPN as an example (works with other providers too):
-
-1. Log in to [Proton VPN Dashboard](https://account.protonvpn.com/)
-2. Navigate to **Downloads** > **OpenVPN configuration files**
-3. Select:
-   - **Platform**: Linux
-   - **Protocol**: UDP (recommended) or TCP
-   - **Connection**: Choose a specific server (e.g., Ireland)
-4. Download the `.ovpn` file
-5. Get your **OpenVPN Credentials** from Account section (different from login password)
-
-#### Step 2: Prepare VPN Files
-
-```bash
-mkdir -p vpn
-mv ~/Downloads/your-server.ovpn vpn/vpn.ovpn
-```
-
-#### Step 3: Create Authentication File
-
-Create `vpn/vpn.auth` with your OpenVPN credentials:
+Set in `.env` (Proton VPN example, gluetun supports
+[many providers](https://github.com/qdm12/gluetun-wiki/tree/main/setup/providers)):
 
 ```
-your-openvpn-username
-your-openvpn-password
+VPN_SERVICE_PROVIDER=protonvpn
+VPN_TYPE=openvpn
+OPENVPN_USER=your-openvpn-username   # Proton dashboard > Account > OpenVPN credentials
+OPENVPN_PASSWORD=your-openvpn-password
+SERVER_COUNTRIES=Netherlands
+GLUETUN_API_KEY=any-random-string     # e.g. openssl rand -hex 32
 ```
 
-> One credential per line (username on line 1, password on line 2).
-
-#### Step 4: Edit VPN Configuration
-
-Open `vpn/vpn.ovpn` and:
-
-1. Find `auth-user-pass` and change it to:
-
-   ```
-   auth-user-pass /vpn/vpn.auth
-   ```
-
-2. Comment out `update-resolv-conf` references if present:
-   ```
-   # script-security 2
-   # up /etc/openvpn/update-resolv-conf
-   # down /etc/openvpn/update-resolv-conf
-   ```
-
-#### Step 5: Deploy
-
-The `docker-compose.yml` includes VPN configuration. Just run:
-
-```bash
-docker compose up -d
-```
-
-The app traffic will route through the VPN while the port remains accessible on your host.
+With `GLUETUN_API_KEY` set, the app waits for the VPN to be connected before starting, including when Docker restarts
+containers on its own (e.g. after a reboot).
 
 <div align="center">
   <h2>Made with ❤️ by</h2>

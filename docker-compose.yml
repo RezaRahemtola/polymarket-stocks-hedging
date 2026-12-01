@@ -21,14 +21,22 @@ services:
       start_period: 15s
 
   vpn:
-    image: dperson/openvpn-client
-    container_name: poylmarket-stocks-hedging-vpn
+    image: qmcgaw/gluetun:v3.41.3
+    container_name: polymarket-stocks-hedging-vpn
     cap_add:
       - NET_ADMIN
     devices:
-      - /dev/net/tun
-    volumes:
-      - ${VPN_PATH:-./vpn}:/vpn
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      VPN_SERVICE_PROVIDER: ${VPN_SERVICE_PROVIDER:-protonvpn}
+      VPN_TYPE: ${VPN_TYPE:-openvpn}
+      OPENVPN_USER: ${OPENVPN_USER:-}
+      OPENVPN_PASSWORD: ${OPENVPN_PASSWORD:-}
+      WIREGUARD_PRIVATE_KEY: ${WIREGUARD_PRIVATE_KEY:-}
+      SERVER_COUNTRIES: ${SERVER_COUNTRIES:-}
+      # The app polls the control server (127.0.0.1:8000) with this key before starting
+      HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE: '{"auth":"apikey","apikey":"${GLUETUN_API_KEY}"}'
+      PUBLICIP_API: cloudflare,ifconfigco
+      # The app listens inside this container's network namespace
+      FIREWALL_INPUT_PORTS: 3000
     restart: always
-    sysctls:
-      - net.ipv6.conf.all.disable_ipv6=0
