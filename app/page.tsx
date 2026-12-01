@@ -42,6 +42,11 @@ type SortDir = "asc" | "desc";
 export default function Home() {
   const queryClient = useQueryClient();
   const { holdings, setHolding } = useHoldingsStore();
+  // Snapshot while a holding input is focused, so rows don't reorder mid-typing
+  const [frozenHoldings, setFrozenHoldings] = useState<Record<
+    string,
+    number
+  > | null>(null);
   const [selectedBracket, setSelectedBracket] = useState<{
     bracket: BracketOpportunity;
     daysToExpiry: number;
@@ -368,52 +373,61 @@ export default function Home() {
                   </span>
                 </p>
                 <div className="space-y-3">
-                  {uniqueTickers.map(({ ticker, price, image }) => {
-                    const holdingValue = (holdings[ticker] || 0) * price;
-                    return (
-                      <div
-                        key={ticker}
-                        className="flex items-center gap-3 p-2 rounded-lg bg-secondary/30"
-                      >
-                        {image ? (
-                          <Image
-                            src={image}
-                            alt={ticker}
-                            width={32}
-                            height={32}
-                            className="rounded-md"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center text-xs font-bold">
-                            {ticker.slice(0, 2)}
-                          </div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium">{ticker}</p>
-                          <p className="text-xs text-muted-foreground">
-                            ${price.toFixed(2)}
-                          </p>
-                        </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <Input
-                            type="number"
-                            min="0"
-                            placeholder="0"
-                            value={holdings[ticker] || ""}
-                            onChange={(e) =>
-                              setHolding(ticker, Number(e.target.value) || 0)
-                            }
-                            className="font-mono h-8 w-24 text-right"
-                          />
-                          {holdingValue > 0 && (
-                            <p className="text-xs text-muted-foreground">
-                              ${holdingValue.toLocaleString()}
-                            </p>
+                  {[...uniqueTickers]
+                    .sort(
+                      (a, b) =>
+                        ((frozenHoldings ?? holdings)[b.ticker] || 0) *
+                          b.price -
+                        ((frozenHoldings ?? holdings)[a.ticker] || 0) * a.price,
+                    )
+                    .map(({ ticker, price, image }) => {
+                      const holdingValue = (holdings[ticker] || 0) * price;
+                      return (
+                        <div
+                          key={ticker}
+                          className="flex items-center gap-3 p-2 rounded-lg bg-secondary/30"
+                        >
+                          {image ? (
+                            <Image
+                              src={image}
+                              alt={ticker}
+                              width={32}
+                              height={32}
+                              className="rounded-md"
+                            />
+                          ) : (
+                            <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center text-xs font-bold">
+                              {ticker.slice(0, 2)}
+                            </div>
                           )}
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium">{ticker}</p>
+                            <p className="text-xs text-muted-foreground">
+                              ${price.toFixed(2)}
+                            </p>
+                          </div>
+                          <div className="flex flex-col items-end gap-1">
+                            <Input
+                              type="number"
+                              min="0"
+                              placeholder="0"
+                              value={holdings[ticker] || ""}
+                              onChange={(e) =>
+                                setHolding(ticker, Number(e.target.value) || 0)
+                              }
+                              onFocus={() => setFrozenHoldings(holdings)}
+                              onBlur={() => setFrozenHoldings(null)}
+                              className="font-mono h-8 w-24 text-right"
+                            />
+                            {holdingValue > 0 && (
+                              <p className="text-xs text-muted-foreground">
+                                ${holdingValue.toLocaleString()}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
                 </div>
               </div>
             )}
