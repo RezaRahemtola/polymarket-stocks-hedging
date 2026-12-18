@@ -12,3 +12,7 @@ tsconfig.tsbuildinfo
 
 /vpn/vpn.ovpn
 /vpn/vpn.auth
+
+# design docs
+docs/
+next-env.d.ts
