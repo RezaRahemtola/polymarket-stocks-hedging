@@ -39,6 +39,9 @@ type SortKey =
   | "expires";
 type SortDir = "asc" | "desc";
 
+const formatUsd = (value: number | null | undefined) =>
+  value == null ? "—" : `$${value.toFixed(2)}`;
+
 export default function Home() {
   const queryClient = useQueryClient();
   const { holdings, setHolding, tickerInfo, setTickerInfo } =
@@ -93,10 +96,10 @@ export default function Home() {
   });
 
   const { data: portfolio } = useQuery<{
-    positionsValue: number;
-    balance: number;
-    positionCount: number;
-    positions: Position[];
+    positionsValue: number | null;
+    balance: number | null;
+    positionCount: number | null;
+    positions: Position[] | null;
   }>({
     queryKey: ["portfolio"],
     queryFn: async () => {
@@ -307,10 +310,10 @@ export default function Home() {
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4 mb-6">
         <Card className="p-3 md:p-4">
           <p className="text-[10px] md:text-xs text-muted-foreground uppercase tracking-wide">
-            Positions ({portfolio?.positionCount || 0})
+            Positions ({portfolio?.positionCount ?? "—"})
           </p>
           <p className="text-lg md:text-2xl font-semibold font-mono mt-1">
-            ${(portfolio?.positionsValue || 0).toFixed(2)}
+            {formatUsd(portfolio?.positionsValue)}
           </p>
         </Card>
         <Card className="p-3 md:p-4">
@@ -318,7 +321,7 @@ export default function Home() {
             Available
           </p>
           <p className="text-lg md:text-2xl font-semibold font-mono mt-1">
-            ${(portfolio?.balance || 0).toFixed(2)}
+            {formatUsd(portfolio?.balance)}
           </p>
         </Card>
         <Card className="p-3 md:p-4 col-span-2 md:col-span-1">
@@ -657,7 +660,7 @@ export default function Home() {
               ).event.ticker
             ] || 0
           }
-          balance={portfolio?.balance || 0}
+          balance={portfolio?.balance ?? null}
           existingShares={
             portfolio?.positions?.find(
               (p) => p.tokenId === selectedBracket.bracket.noTokenId,

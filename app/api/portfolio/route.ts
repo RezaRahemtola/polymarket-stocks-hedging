@@ -35,9 +35,12 @@ async function fetchPositions(
     },
     timeout: 10000,
   });
-  return (res.data?.data || []) as PolymarketPosition[];
+  const positions = res.data?.data;
+  if (!Array.isArray(positions)) throw new Error("No positions in response");
+  return positions;
 }
 
+/** Fields that could not be read are null; 0 always means a real zero. */
 export async function GET() {
   const config = getConfig();
 
@@ -60,8 +63,17 @@ export async function GET() {
     }
 
     const rawPositions =
-      positionsRes.status === "fulfilled" ? positionsRes.value : [];
-    const balance = balanceRes.status === "fulfilled" ? balanceRes.value : 0;
+      positionsRes.status === "fulfilled" ? positionsRes.value : null;
+    const balance = balanceRes.status === "fulfilled" ? balanceRes.value : null;
+
+    if (!rawPositions) {
+      return NextResponse.json({
+        positionsValue: null,
+        balance,
+        positionCount: null,
+        positions: null,
+      });
+    }
 
     // Filter to only positions with actual value (not resolved/empty)
     const positions = rawPositions.filter((p) => p.current_value > 0.01);
@@ -94,9 +106,10 @@ export async function GET() {
   } catch (err) {
     logger.error(`[Portfolio] Error fetching: ${err}`);
     return NextResponse.json({
-      positionsValue: 0,
-      balance: 0,
-      positionCount: 0,
+      positionsValue: null,
+      balance: null,
+      positionCount: null,
+      positions: null,
     });
   }
 }

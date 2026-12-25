@@ -10,6 +10,9 @@ export async function GET() {
     return NextResponse.json({ usdc });
   } catch (err) {
     logger.error(`[Balances] USDC fetch failed: ${err}`);
-    return NextResponse.json({ usdc: 0 });
+    return NextResponse.json(
+      { error: "Failed to fetch balance" },
+      { status: 502 },
+    );
   }
 }

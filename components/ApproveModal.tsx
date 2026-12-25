@@ -18,7 +18,8 @@ interface Props {
   ticker: string;
   currentStockPrice: number;
   userShares: number;
-  balance: number;
+  /** Null when it could not be read. */
+  balance: number | null;
   existingShares: number;
   existingAvgPrice: number;
   onClose: () => void;
@@ -58,7 +59,7 @@ export default function ApproveModal({
   // min of what the balance and the orderbook allow.
   const effectiveMaxAmount = maxAmountEdited
     ? maxAmount
-    : balance > 0
+    : balance
       ? String(balance)
       : undefined;
 
@@ -333,15 +334,17 @@ export default function ApproveModal({
               <Button
                 onClick={handleExecute}
                 disabled={
-                  executing || !preview || preview.shares === 0 || balance <= 0
+                  executing || !preview || preview.shares === 0 || !balance
                 }
                 className="flex-1 bg-primary text-primary-foreground"
               >
                 {executing
                   ? "Executing..."
-                  : balance <= 0
-                    ? "No balance"
-                    : "Execute"}
+                  : balance === null
+                    ? "Balance unavailable"
+                    : balance === 0
+                      ? "No balance"
+                      : "Execute"}
               </Button>
             )}
           </div>

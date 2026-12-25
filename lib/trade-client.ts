@@ -76,18 +76,17 @@ export async function getOrderbook(tokenId: string): Promise<Orderbook | null> {
   }
 }
 
+/** Throws when the balance can't be read. */
 export async function getBalance(): Promise<number> {
-  try {
-    const client = await getClobClient();
-    const balances = await client.getBalanceAllowance({
-      asset_type: AssetType.COLLATERAL,
-    });
-    // USDC has 6 decimals
-    return Number.parseFloat(balances?.balance || "0") / 1e6;
-  } catch (err) {
-    logger.error(`[Balance] Error: ${err}`);
-    return 0;
-  }
+  const client = await getClobClient();
+  const res = await client.getBalanceAllowance({
+    asset_type: AssetType.COLLATERAL,
+  });
+  // The SDK returns failed requests as an object without `balance` instead of throwing
+  const balance = Number.parseFloat(res?.balance);
+  if (!Number.isFinite(balance)) throw new Error("No balance in CLOB response");
+  // USDC has 6 decimals
+  return balance / 1e6;
 }
 
 export interface ExecutionPreview {
