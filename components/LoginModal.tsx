@@ -36,7 +36,8 @@ export default function LoginModal({ onClose, onSuccess }: Props) {
         onSuccess();
         onClose();
       } else {
-        setError("Invalid password");
+        const { error } = await res.json();
+        setError(error);
       }
     } catch {
       setError("Authentication failed");
@@ -49,7 +50,7 @@ export default function LoginModal({ onClose, onSuccess }: Props) {
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Authenticate to Trade</DialogTitle>
+          <DialogTitle>Operator Login</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 py-4">

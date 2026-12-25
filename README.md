@@ -92,9 +92,8 @@ POLYMARKET_FUNDER_ADDRESS=your_polymarket_proxy_wallet_address
 # Auth password for trading
 TRADE_PASSWORD=your_secure_password
 
-# Readonly mode (default: true)
-# When true, requires login to trade or skip opportunities
-READONLY_MODE=true
+# Signs login sessions, any long random string, e.g. `openssl rand -hex 32`
+AUTH_SECRET=your_random_secret
 ```
 
 > **Finding your Polymarket proxy address**: This is the address Polymarket uses to hold your funds. You can find it in
@@ -102,7 +101,8 @@ READONLY_MODE=true
 
 ### 2. Login to trade
 
-Click **Login** in the app header and enter your `TRADE_PASSWORD` to enable trading.
+Click **Login** in the app header and enter your `TRADE_PASSWORD` to scan, trade or skip opportunities. Sessions last 30
+days.
 
 ## Usage
 
@@ -162,8 +162,10 @@ Higher delta = safer bet (stock less likely to reach strike price).
   expose it publicly. Use a dedicated wallet with limited funds.
 - **Trade Password**: If exposing the UI on the internet, use a strong `TRADE_PASSWORD`. Anyone with access can execute
   trades on your behalf.
-- **Readonly Mode**: Enabled by default (`READONLY_MODE=true`). Requires login to skip opportunities, preventing
-  visitors from modifying your data.
+- **Auth Secret**: `AUTH_SECRET` signs login sessions; login is refused without it. Change it to log out every session,
+  including after changing `TRADE_PASSWORD`.
+- **Public Dashboard**: Visitors can view opportunities, positions and balance without logging in. Scanning, trading,
+  skipping and managing orders require login.
 - **Stock Holdings**: Stored locally in your browser (localStorage). Never sent to any server.
 - **Self-hosted**: This app is designed to run on your own infrastructure. Don't use third-party hosted versions with
   your private key.

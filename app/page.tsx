@@ -65,9 +65,10 @@ export default function Home() {
     daysToExpiry: number;
   } | null>(null);
 
+  const [pendingScan, setPendingScan] = useState(false);
+
   const { data: auth, refetch: refetchAuth } = useQuery<{
     authenticated: boolean;
-    readonlyMode: boolean;
   }>({
     queryKey: ["auth"],
     queryFn: async () => {
@@ -255,9 +256,9 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background text-foreground p-4 md:p-6">
       {/* Readonly Banner */}
-      {auth?.readonlyMode && !auth?.authenticated && (
+      {auth && !auth.authenticated && (
         <div className="mb-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg text-sm text-yellow-400">
-          Readonly mode — login to trade or skip opportunities
+          Readonly mode — login to scan, trade or skip opportunities
         </div>
       )}
 
@@ -286,7 +287,14 @@ export default function Home() {
             </Button>
           )}
           <Button
-            onClick={() => scanMutation.mutate()}
+            onClick={() => {
+              if (!auth?.authenticated) {
+                setPendingScan(true);
+                setShowLoginModal(true);
+                return;
+              }
+              scanMutation.mutate();
+            }}
             disabled={scanMutation.isPending}
             className="flex-1 sm:flex-none"
           >
@@ -596,7 +604,7 @@ export default function Home() {
                         size="sm"
                         variant="ghost"
                         onClick={() => {
-                          if (auth?.readonlyMode && !auth?.authenticated) {
+                          if (!auth?.authenticated) {
                             setPendingSkipBracket({
                               bracket: b,
                               daysToExpiry: b.event.daysToExpiry,
@@ -700,6 +708,7 @@ export default function Home() {
             setPendingTradeBracket(null);
             setPendingSkipBracket(null);
             setPendingSellPosition(null);
+            setPendingScan(false);
           }}
           onSuccess={() => {
             refetchAuth();
@@ -716,6 +725,10 @@ export default function Home() {
             if (pendingSellPosition) {
               setSellPosition(pendingSellPosition);
               setPendingSellPosition(null);
+            }
+            if (pendingScan) {
+              scanMutation.mutate();
+              setPendingScan(false);
             }
           }}
         />

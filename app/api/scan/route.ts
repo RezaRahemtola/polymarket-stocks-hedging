@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
+import { isAuthenticated } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { runScanner } from "@/lib/scanner";
 import { saveOpportunities } from "@/lib/persistence";
 
 export async function POST() {
+  if (!(await isAuthenticated())) {
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+  }
+
   logger.info("[Scan] Starting scan...");
   try {
     const opportunities = await runScanner();
